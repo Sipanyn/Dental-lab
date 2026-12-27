@@ -4,16 +4,18 @@ export class UserEntity {
   id!: string;
   email!: string;
   role!: string;
-  firstName!: string;
-  lastName!: string;
+  fullName!: string;
+  phone!: string | null;
+  clinicName!: string | null;
   isActive!: boolean;
   createdAt!: Date;
+  updatedAt!: Date;
 
   @Exclude()
   passwordHash!: string;
 
   @Exclude()
-  refreshToken?: string;
+  refreshToken?: string | null;
 
   constructor(partial: Partial<UserEntity>) {
     Object.assign(this, partial);

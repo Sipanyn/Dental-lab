@@ -3,7 +3,7 @@ import {
   Post,
   Body,
   UseGuards,
-  Req,
+  Headers,
   Get,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
@@ -11,17 +11,36 @@ import { LoginDto, RegisterDto, TokensDto } from './dto/login.dto';
 import { Public } from './decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
-import { AuthGuard } from '@nestjs/passport';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { JwtService } from '@nestjs/jwt';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private jwtService: JwtService,
+  ) {}
 
   @Public()
   @Post('register')
-  async register(@Body() dto: RegisterDto) {
-    return this.authService.register(dto);
+  async register(@Body() dto: RegisterDto, @Headers('authorization') authHeader?: string) {
+    let currentUser: { id: string; email: string; role: string } | undefined;
+
+    // Try to extract and verify JWT from Authorization header for optional admin context
+    if (authHeader?.startsWith('Bearer ')) {
+      try {
+        const token = authHeader.substring(7);
+        const payload = this.jwtService.verify(token, {
+          secret: process.env.JWT_SECRET,
+        });
+        currentUser = { id: payload.sub, email: payload.email, role: payload.role };
+      } catch {
+        // Invalid or expired token — treat as public registration
+      }
+    }
+
+    return this.authService.register(dto, currentUser);
   }
 
   @Public()
@@ -36,7 +55,7 @@ export class AuthController {
     return this.authService.refresh(body.refreshToken);
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Post('logout')
   async logout(@CurrentUser('id') userId: string) {
@@ -44,7 +63,7 @@ export class AuthController {
     return { message: 'Logged out' };
   }
 
-  @UseGuards(AuthGuard('jwt'))
+  @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @Get('me')
   async me(@CurrentUser() user: any) {

@@ -2,6 +2,7 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -9,6 +10,8 @@ import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { User } from '@prisma/client';
 import { LoginDto, RegisterDto, TokensDto } from './dto/login.dto';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { UserEntity } from './entities/user.entity';
 
 @Injectable()
 export class AuthService {
@@ -19,14 +22,29 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
-  async register(dto: RegisterDto): Promise<{ user: any; tokens: TokensDto }> {
+  async register(
+    dto: RegisterDto,
+    currentUser?: CurrentUser,
+  ): Promise<{ user: UserEntity; tokens: TokensDto }> {
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) {
       throw new ConflictException('Email already registered');
     }
 
+    // Determine the role: public registration can only create DENTIST users.
+    // Only an authenticated ADMIN can create TECHNICIAN or ADMIN users.
+    let role: 'ADMIN' | 'DENTIST' | 'TECHNICIAN' = 'DENTIST';
+    if (dto.role) {
+      if (currentUser && currentUser.role === 'ADMIN') {
+        role = dto.role;
+      } else if (dto.role === 'DENTIST') {
+        role = 'DENTIST';
+      } else {
+        throw new ForbiddenException('Only admins can create TECHNICIAN or ADMIN users');
+      }
+    }
+
     const passwordHash = await bcrypt.hash(dto.password, Number(process.env.BCRYPT_SALT_ROUNDS ?? 10));
-    const role = (dto.role ?? 'DENTIST') as 'ADMIN' | 'DENTIST' | 'TECHNICIAN';
 
     const user = await this.prisma.user.create({
       data: {
@@ -43,12 +61,12 @@ export class AuthService {
     await this.saveRefreshToken(user.id, tokens.refreshToken);
 
     return {
-      user: this.sanitizeUser(user),
+      user: new UserEntity(user),
       tokens,
     };
   }
 
-  async login(dto: LoginDto): Promise<{ user: any; tokens: TokensDto }> {
+  async login(dto: LoginDto): Promise<{ user: UserEntity; tokens: TokensDto }> {
     const user = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Invalid credentials');
@@ -62,7 +80,10 @@ export class AuthService {
     const tokens = await this.generateTokens(user);
     await this.saveRefreshToken(user.id, tokens.refreshToken);
 
-    return { user: this.sanitizeUser(user), tokens };
+    return {
+      user: new UserEntity(user),
+      tokens,
+    };
   }
 
   async refresh(refreshToken: string): Promise<TokensDto> {
@@ -76,7 +97,13 @@ export class AuthService {
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
-    if (!user || !user.isActive || user.refreshToken !== refreshToken) {
+    if (!user || !user.isActive || !user.refreshToken) {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    // Compare the provided refresh token against the hashed one stored in the DB
+    const isValid = await bcrypt.compare(refreshToken, user.refreshToken);
+    if (!isValid) {
       throw new UnauthorizedException('Invalid or expired refresh token');
     }
 
@@ -121,14 +148,10 @@ export class AuthService {
   }
 
   private async saveRefreshToken(userId: string, refreshToken: string): Promise<void> {
+    const hashedRefreshToken = await bcrypt.hash(refreshToken, Number(process.env.BCRYPT_SALT_ROUNDS ?? 10));
     await this.prisma.user.update({
       where: { id: userId },
-      data: { refreshToken },
+      data: { refreshToken: hashedRefreshToken },
     });
-  }
-
-  private sanitizeUser(user: User): any {
-    const { passwordHash, refreshToken, ...rest } = user;
-    return rest;
   }
 }
