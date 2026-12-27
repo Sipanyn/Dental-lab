@@ -48,48 +48,47 @@ enum FileCategory {
 }
 
 model User {
-  id            String      @id @default(uuid()) @db.Uuid
-  email         String      @unique @db.VarChar(255)
-  passwordHash  String      @db.VarChar(255)
-  role          Role        @default(DENTIST)
-  fullName      String      @db.VarChar(200)
-  phone         String?     @db.VarChar(50)
-  clinicName    String?     @db.VarChar(200)
-  isActive      Boolean     @default(true)
-  refreshToken  String?     @db.VarChar(500)
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(DENTIST)
+  fullName     String
+  phone        String?
+  clinicName   String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  ordersAsDentist   Order[]   @relation("OrderDentist")
-  ordersAsTechnician Order[]  @relation("OrderTechnician")
-  statusLogs        OrderStatusLog[]
-  orderFiles        OrderFile[]
-  portfolioItems    PortfolioItem[]
-  sentMessages      Message[] @relation("MessageSender")
-  receivedMessages  Message[] @relation("MessageReceiver")
+  ordersAsDentist    Order[]          @relation("OrderDentist")
+  ordersAsTechnician Order[]          @relation("OrderTechnician")
+  statusLogs         OrderStatusLog[]
+  orderFiles         OrderFile[]
+  sentMessages       Message[]        @relation("MessageSender")
+  receivedMessages   Message[]        @relation("MessageReceiver")
+  portfolioItems     PortfolioItem[]
 
   @@index([email])
   @@index([role])
 }
 
 model Order {
-  id            String        @id @default(uuid()) @db.Uuid
-  orderCode     String        @unique @db.VarChar(50)
-  dentistId     String        @db.Uuid
-  technicianId  String?       @db.Uuid
-  serviceType   ServiceType
-  status        OrderStatus   @default(PENDING_ASSIGNMENT)
-  description   String?
-  priority      Priority      @default(NORMAL)
-  dueDate       DateTime?
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  id           String      @id @default(uuid())
+  orderCode    String      @unique
+  dentistId    String
+  technicianId String?
+  serviceType  ServiceType
+  status       OrderStatus @default(PENDING_ASSIGNMENT)
+  description  String?
+  priority     Priority    @default(NORMAL)
+  dueDate      DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
 
-  dentist       User          @relation("OrderDentist", fields: [dentistId], references: [id])
-  technician    User?         @relation("OrderTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
-  files         OrderFile[]
-  statusLogs    OrderStatusLog[]
-  messages      Message[]
+  dentist    User             @relation("OrderDentist", fields: [dentistId], references: [id])
+  technician User?            @relation("OrderTechnician", fields: [technicianId], references: [id], onDelete: SetNull)
+  files      OrderFile[]
+  statusLogs OrderStatusLog[]
+  messages   Message[]
 
   @@index([dentistId])
   @@index([technicianId])
@@ -98,34 +97,34 @@ model Order {
 }
 
 model OrderFile {
-  id           String      @id @default(uuid()) @db.Uuid
-  orderId      String      @db.Uuid
-  uploadedById String      @db.Uuid
-  fileUrl      String      @db.VarChar(500)
-  fileName     String      @db.VarChar(255)
-  fileType     String      @db.VarChar(100)
+  id           String       @id @default(uuid())
+  orderId      String
+  uploadedById String
+  fileUrl      String
+  fileName     String
+  fileType     String
   fileSize     Int
   category     FileCategory
-  createdAt    DateTime    @default(now())
+  createdAt    DateTime     @default(now())
 
-  order        Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  uploadedBy   User        @relation(fields: [uploadedById], references: [id])
+  order      Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  uploadedBy User  @relation(fields: [uploadedById], references: [id])
 
   @@index([orderId])
   @@index([uploadedById])
 }
 
 model OrderStatusLog {
-  id         String       @id @default(uuid()) @db.Uuid
-  orderId    String       @db.Uuid
-  fromStatus OrderStatus?
-  toStatus   OrderStatus
-  changedById String      @db.Uuid
-  note       String?
-  createdAt  DateTime     @default(now())
+  id          String       @id @default(uuid())
+  orderId     String
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById String
+  note        String?
+  createdAt   DateTime     @default(now())
 
-  order        Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  changedByUser User   @relation(fields: [changedById], references: [id])
+  order         Order @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  changedByUser User  @relation(fields: [changedById], references: [id])
 
   @@index([orderId])
   @@index([changedById])
@@ -133,18 +132,18 @@ model OrderStatusLog {
 }
 
 model PortfolioItem {
-  id           String       @id @default(uuid()) @db.Uuid
-  title        String       @db.VarChar(200)
-  description  String?
-  imageUrl     String       @db.VarChar(500)
-  beforeImageUrl String?   @db.VarChar(500)
-  category     ServiceType
-  isPublished  Boolean      @default(true)
-  createdById  String       @db.Uuid
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id             String      @id @default(uuid())
+  title          String
+  description    String?
+  imageUrl       String
+  beforeImageUrl String?
+  category       ServiceType
+  isPublished    Boolean     @default(true)
+  createdById    String
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
 
-  createdBy    User         @relation(fields: [createdById], references: [id])
+  createdBy User @relation(fields: [createdById], references: [id])
 
   @@index([category])
   @@index([isPublished])
@@ -152,17 +151,17 @@ model PortfolioItem {
 }
 
 model Message {
-  id         String   @id @default(uuid()) @db.Uuid
-  orderId    String?  @db.Uuid
-  senderId   String   @db.Uuid
-  receiverId String   @db.Uuid
+  id         String   @id @default(uuid())
+  orderId    String?
+  senderId   String
+  receiverId String
   body       String
   isRead     Boolean  @default(false)
   createdAt  DateTime @default(now())
 
-  order      Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
-  sender     User     @relation("MessageSender", fields: [senderId], references: [id])
-  receiver   User     @relation("MessageReceiver", fields: [receiverId], references: [id])
+  order    Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  sender   User   @relation("MessageSender", fields: [senderId], references: [id])
+  receiver User   @relation("MessageReceiver", fields: [receiverId], references: [id])
 
   @@index([orderId])
   @@index([senderId])
