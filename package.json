@@ -1,0 +1,14 @@
+{
+  "name": "dental-lab",
+  "private": true,
+  "description": "Dental Lab Management System — React + Vite frontend, NestJS + Prisma + PostgreSQL backend",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "cd frontend && npm run dev",
+    "start:dev": "cd backend && npm run start:dev",
+    "prisma:migrate": "cd backend && npx prisma migrate dev",
+    "prisma:generate": "cd backend && npx prisma generate",
+    "prisma:studio": "cd backend && npx prisma studio",
+    "install:all": "npm install && cd backend && npm install && cd ../frontend && npm install"
+  }
+}
