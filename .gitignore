@@ -3,3 +3,5 @@ dist/
 *.log
 npm-debug.log*
 .DS_Store
+.postman/
+postman/
