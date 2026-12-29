@@ -69,6 +69,8 @@ model User {
 
   @@index([email])
   @@index([role])
+
+  refreshToken String?
 }
 
 model Order {
