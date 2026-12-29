@@ -1,5 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './shared/hooks/useAuth';
+import { useAuth } from './shared/hooks/useAuth';
 import { ProtectedRoute, RoleRoute } from './shared/components/RouteGuard';
 import { Layout } from './shared/components/Layout';
 
@@ -43,35 +43,33 @@ export function App() {
   );
 
   return (
-    <AuthProvider>
-      <Routes>
-        <Route path="/login" element={<GuestRoute element={<Login />} />} />
-        <Route path="/register" element={<GuestRoute element={<Register />} />} />
+    <Routes>
+      <Route path="/login" element={<GuestRoute element={<Login />} />} />
+      <Route path="/register" element={<GuestRoute element={<Register />} />} />
 
-        <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-          <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={user?.role === 'ADMIN' ? <AdminDashboard /> : user?.role === 'DENTIST' ? <DentistDashboard /> : <TechnicianDashboard />} />
+      <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        <Route index element={<Navigate to="/dashboard" replace />} />
+        <Route path="dashboard" element={user?.role === 'ADMIN' ? <AdminDashboard /> : user?.role === 'DENTIST' ? <DentistDashboard /> : <TechnicianDashboard />} />
 
-          <Route path="dentist" element={<RoleRoute roles={['DENTIST', 'ADMIN']} />}>
-            <Route path="orders" element={<DentistOrders />} />
-          </Route>
-
-          <Route path="technician" element={<RoleRoute roles={['TECHNICIAN', 'ADMIN']} />}>
-            <Route path="orders" element={<TechnicianOrders />} />
-          </Route>
-
-          <Route path="admin" element={<RoleRoute roles={['ADMIN']} />}>
-            <Route path="users" element={<AdminUsers />} />
-            <Route path="orders" element={<AdminOrders />} />
-            <Route path="portfolio" element={<Portfolio admin />} />
-          </Route>
-
-          <Route path="portfolio" element={<Portfolio />} />
-          <Route path="messages" element={<Messages />} />
-          <Route path="unauthorized" element={<Unauthorized />} />
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        <Route path="dentist" element={<RoleRoute roles={['DENTIST', 'ADMIN']} />}>
+          <Route path="orders" element={<DentistOrders />} />
         </Route>
-      </Routes>
-    </AuthProvider>
+
+        <Route path="technician" element={<RoleRoute roles={['TECHNICIAN', 'ADMIN']} />}>
+          <Route path="orders" element={<TechnicianOrders />} />
+        </Route>
+
+        <Route path="admin" element={<RoleRoute roles={['ADMIN']} />}>
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="portfolio" element={<Portfolio admin />} />
+        </Route>
+
+        <Route path="portfolio" element={<Portfolio />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="unauthorized" element={<Unauthorized />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Route>
+    </Routes>
   );
 }
