@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../shared/api';
+import { useAuth } from '../shared/hooks/useAuth';
 import { Order } from '../shared/types';
 
 export function TechnicianOrders() {
+  const { hasRole } = useAuth();
+  const navigate = useNavigate();
+
+  if (!hasRole(['TECHNICIAN', 'ADMIN'])) {
+    navigate('/unauthorized', { replace: true });
+    return null;
+  }
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
 

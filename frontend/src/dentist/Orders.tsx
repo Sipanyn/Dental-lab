@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../shared/api';
+import { useAuth } from '../shared/hooks/useAuth';
 import { Order, OrderStatus } from '../shared/types';
 
 type OrderItemForm = {
@@ -13,6 +15,14 @@ type OrderItemForm = {
 };
 
 export function DentistOrders() {
+  const { hasRole } = useAuth();
+  const navigate = useNavigate();
+
+  if (!hasRole(['DENTIST', 'ADMIN'])) {
+    navigate('/unauthorized', { replace: true });
+    return null;
+  }
+
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);

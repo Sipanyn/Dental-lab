@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './shared/hooks/useAuth';
-import { ProtectedRoute, RoleRoute } from './shared/components/RouteGuard';
+import { ProtectedRoute } from './shared/components/RouteGuard';
 import { Layout } from './shared/components/Layout';
 
 // Public
@@ -39,7 +39,7 @@ export function App() {
   if (isLoading) return null;
 
   const GuestRoute = ({ element }: { element: React.ReactElement }) => (
-    <Route element={user ? <Navigate to="/dashboard" replace /> : element} />
+    user ? <Navigate to="/dashboard" replace /> : element
   );
 
   return (
@@ -51,19 +51,12 @@ export function App() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="dashboard" element={user?.role === 'ADMIN' ? <AdminDashboard /> : user?.role === 'DENTIST' ? <DentistDashboard /> : <TechnicianDashboard />} />
 
-        <Route path="dentist" element={<RoleRoute roles={['DENTIST', 'ADMIN']} />}>
-          <Route path="orders" element={<DentistOrders />} />
-        </Route>
+        <Route path="dentist/orders" element={<DentistOrders />} />
+        <Route path="technician/orders" element={<TechnicianOrders />} />
 
-        <Route path="technician" element={<RoleRoute roles={['TECHNICIAN', 'ADMIN']} />}>
-          <Route path="orders" element={<TechnicianOrders />} />
-        </Route>
-
-        <Route path="admin" element={<RoleRoute roles={['ADMIN']} />}>
-          <Route path="users" element={<AdminUsers />} />
-          <Route path="orders" element={<AdminOrders />} />
-          <Route path="portfolio" element={<Portfolio admin />} />
-        </Route>
+        <Route path="admin/users" element={<AdminUsers />} />
+        <Route path="admin/orders" element={<AdminOrders />} />
+        <Route path="admin/portfolio" element={<Portfolio admin />} />
 
         <Route path="portfolio" element={<Portfolio />} />
         <Route path="messages" element={<Messages />} />
